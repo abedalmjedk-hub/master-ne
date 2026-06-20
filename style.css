@@ -37,7 +37,22 @@
     padding: 0;
     box-sizing: border-box;
     font-family: var(--font-ar);
-    -webkit-tap-highlight-color: transparent;
+}
+
+/* تخصيص أشرطة التمرير لمظهر بريميوم */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: rgba(7, 10, 19, 0.5);
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
 }
 
 body {
@@ -1981,6 +1996,211 @@ body::after {
     background: rgba(244, 63, 94, 0.12);
     color: var(--expense);
     border: 1px solid rgba(244, 63, 94, 0.2);
+}
+
+/* ==========================================================================
+   🖥️ تصميم متجاوب لسطح المكتب (Desktop Layout Responsive Design)
+   ========================================================================== */
+
+@media (min-width: 768px) {
+    .app-shell {
+        display: grid !important;
+        grid-template-columns: 240px 1fr !important;
+        grid-template-rows: 70px 1fr !important;
+        grid-template-areas: 
+            "nav header"
+            "nav main" !important;
+        height: 100vh !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        border: none !important;
+        overflow: hidden !important;
+    }
+
+    .app-header {
+        grid-area: header;
+        position: static;
+        width: 100%;
+        border-bottom: 1px solid var(--border-color);
+        background: rgba(11, 15, 25, 0.8);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        height: 70px;
+        z-index: 9;
+    }
+
+    .app-content {
+        grid-area: main;
+        height: 100%;
+        overflow-y: auto;
+        padding: 25px 30px;
+    }
+
+    .app-screen {
+        height: auto;
+    }
+
+    .screen-scroll {
+        height: auto;
+        overflow: visible;
+        padding-bottom: 30px;
+    }
+
+    /* تحويل القائمة السفلية لجريط ملاحة جانبي عمودي */
+    .app-nav {
+        grid-area: nav;
+        position: static;
+        height: 100vh;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: stretch;
+        padding: 30px 15px;
+        border-top: none;
+        border-left: 1px solid var(--border-color);
+        background: #090d16;
+        gap: 8px;
+    }
+
+    .nav-item {
+        flex-direction: row;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        height: auto;
+        flex-grow: 0;
+        width: 100%;
+        color: var(--text-muted);
+        transition: all 0.25s ease;
+    }
+
+    .nav-item:hover {
+        background: rgba(255, 255, 255, 0.02);
+        color: var(--text-white);
+    }
+
+    .nav-item.active {
+        background: rgba(0, 191, 255, 0.08);
+        color: var(--primary);
+        border: 1px solid rgba(0, 191, 255, 0.15);
+    }
+
+    .nav-icon {
+        font-size: 1.2rem;
+    }
+
+    .nav-label {
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    /* زر الإضافة الأوسط في السايد بار */
+    .center-add-btn {
+        transform: none;
+        width: 100%;
+        height: auto;
+        max-width: none;
+        min-width: none;
+        border-radius: 12px;
+        padding: 12px 16px;
+        background: linear-gradient(135deg, var(--primary), #0099ff);
+        border: none;
+        box-shadow: 0 4px 15px rgba(0, 191, 255, 0.2);
+        margin: 15px 0;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .center-add-btn:active {
+        transform: scale(0.97);
+    }
+
+    .add-inner-icon {
+        font-size: 1.15rem;
+    }
+
+    .center-add-btn::after {
+        content: 'عملية مالية جديدة';
+        font-size: 0.8rem;
+        font-weight: 900;
+        color: var(--text-dark);
+    }
+
+    /* تقسيمات الصفحة الرئيسية بالكمبيوتر */
+    #screen-dashboard .screen-scroll {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        grid-template-areas: 
+            "profit summary"
+            "sync sync"
+            "widgets widgets";
+        gap: 20px;
+    }
+
+    .profit-showcase-card {
+        grid-area: profit;
+        margin-bottom: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .summary-grid {
+        grid-area: summary;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 0;
+    }
+
+    #dashboard-sync-panel {
+        grid-area: sync;
+        margin-bottom: 0;
+    }
+
+    .dashboard-widgets {
+        grid-area: widgets;
+        display: grid;
+        grid-template-columns: 1fr 1.3fr;
+        gap: 20px;
+    }
+
+    /* تقسيمات صفحة التقارير بالكمبيوتر */
+    .report-charts-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .report-charts-grid .chart-box:last-child {
+        grid-column: span 2;
+    }
+
+    /* تحويل ورقة الجوال السفلية لمنبثق موسط بالكمبيوتر */
+    .bottom-sheet-overlay {
+        align-items: center;
+    }
+
+    .bottom-sheet-container {
+        border-radius: 24px;
+        border: 1px solid var(--border-color);
+        max-width: 440px;
+        max-height: 85vh;
+        transform: translateY(20px);
+        opacity: 0;
+        animation: desktopModalZoom 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes desktopModalZoom {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
 }
 
 

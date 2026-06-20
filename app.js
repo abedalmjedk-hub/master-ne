@@ -262,7 +262,25 @@ function handleUserLogin(e) {
                 loginUserSuccess(user);
             }).catch(err => {
                 console.error("Anonymous signin failed:", err);
-                alert("فشل تأمين الاتصال السحابي المؤقت للحساب!");
+                alert("تحذير: فشل تأمين الاتصال السحابي المؤقت للحساب!\n\nالسبب المحتمل: خاصية 'تسجيل الدخول المجهول' (Anonymous Auth) غير مفعلة في لوحة تحكم Firebase لمشروعك.\n\nسيتم تسجيل دخولك بالوضع المحلي الآن (دون مزامنة سحابية مؤقتاً).");
+                
+                // الدخول بالوضع المحلي وتعطيل المزامنة مؤقتاً للجلسة الحالية
+                isFirebaseActive = false;
+                localStorage.removeItem('mn_local_username_override');
+                
+                // تحديث شارة الحالة السحابية
+                const cloudBadge = document.getElementById('cloud-status-badge');
+                if (cloudBadge) {
+                    cloudBadge.innerText = 'محلي (مؤقت) 📍';
+                    cloudBadge.className = 'cloud-status-badge cloud-offline';
+                }
+                
+                if (rememberMe) {
+                    localStorage.setItem('mn_active_session', user.username);
+                } else {
+                    sessionStorage.setItem('mn_active_session', user.username);
+                }
+                loginUserSuccess(user);
             });
         } else {
             if (rememberMe) {
@@ -321,12 +339,17 @@ function loadUserProfileAndStartSync(user) {
                 db.collection('users').doc(uid).update({ displayName });
             }
         } else {
-            // فحص إذا كان أول مستخدم يسجل لجعله مديراً عاماً تلقائياً
-            db.collection('users').limit(1).get().then((snapshot) => {
+            // التحقق مما إذا كان هناك أي مستخدم Google مسجل مسبقاً كمدير عام
+            db.collection('users').get().then((snapshot) => {
                 let role = 'viewer';
                 let roleLabel = 'مراقب 👁️';
                 
-                if (snapshot.empty) {
+                const hasGoogleAdmin = snapshot.docs.some(doc => {
+                    const data = doc.data();
+                    return data.uid && data.role === 'admin';
+                });
+                
+                if (!hasGoogleAdmin) {
                     role = 'admin';
                     roleLabel = 'مدير عام 👑';
                 }
@@ -339,6 +362,17 @@ function loadUserProfileAndStartSync(user) {
                     roleLabel: roleLabel
                 };
                 
+                db.collection('users').doc(uid).set(userProfile);
+            }).catch(err => {
+                console.error("Error checking users for Google Admin:", err);
+                // في حال حدوث خطأ، نعينه كمدير احتياطاً للمستخدم الأول
+                userProfile = {
+                    uid: uid,
+                    username: email,
+                    displayName: displayName,
+                    role: 'admin',
+                    roleLabel: 'مدير عام 👑'
+                };
                 db.collection('users').doc(uid).set(userProfile);
             });
         }
@@ -1238,10 +1272,15 @@ function renderSellers() {
         const avatarLetter = seller.name.trim().charAt(0);
         const debtClass = seller.balance > 0 ? '' : 'zero';
         
-        // إظهار زر الحذف للمدير فقط
+        // إظهار أزرار التعديل والحذف بناءً على الصلاحيات
         let deleteBtnHtml = '';
+        let editBtnHtml = '';
+        
         if (state.currentUser && state.currentUser.role === 'admin') {
             deleteBtnHtml = `<button class="seller-delete-btn" onclick="deleteSubscriberAccount('${seller.id}')" title="حذف المشترك">🗑️</button>`;
+        }
+        if (state.currentUser && state.currentUser.role !== 'viewer') {
+            editBtnHtml = `<button class="seller-open-ledger-btn" style="color: var(--warning); border-color: rgba(245, 158, 11, 0.2);" onclick="editSubscriberAccount('${seller.id}')" title="تعديل بيانات المشترك">تعديل ✏️</button>`;
         }
         
         card.innerHTML = `
@@ -1255,8 +1294,9 @@ function renderSellers() {
             </div>
             <div class="seller-card-right">
                 <span class="seller-card-debt ${debtClass}">${seller.balance.toFixed(2)} ₪</span>
-                <div style="display: flex; gap: 6px; align-items: center; margin-top: 4px;">
+                <div style="display: flex; gap: 4px; align-items: center; margin-top: 4px; flex-wrap: wrap; justify-content: flex-end;">
                     <button class="seller-open-ledger-btn" onclick="openSellerLedger('${seller.id}')">كشف الحساب 📝</button>
+                    ${editBtnHtml}
                     ${deleteBtnHtml}
                 </div>
             </div>
@@ -1300,15 +1340,36 @@ function deleteSubscriberAccount(sellerId) {
 // فتح وإغلاق نافذة إضافة مشترك
 function showNewSellerModal() {
     if (state.currentUser.role === 'viewer') return;
+    document.getElementById('edit-seller-id').value = '';
+    document.getElementById('add-seller-modal-title').innerText = 'إضافة مشترك منزلي / شهري جديد';
+    document.getElementById('add-seller-submit-btn').innerText = 'إضافة المشترك للشبكة 🚀';
     document.getElementById('add-seller-modal').style.display = 'flex';
 }
 
 function closeNewSellerModal() {
     document.getElementById('add-seller-modal').style.display = 'none';
+    document.getElementById('edit-seller-id').value = '';
     document.getElementById('new-seller-form').reset();
 }
 
-// حفظ المشترك الجديد
+function editSubscriberAccount(sellerId) {
+    if (state.currentUser.role === 'viewer') return;
+    
+    const seller = state.sellers.find(s => s.id === sellerId);
+    if (!seller) return;
+    
+    document.getElementById('edit-seller-id').value = seller.id;
+    document.getElementById('new-seller-name').value = seller.name;
+    document.getElementById('new-seller-phone').value = seller.phone === 'بدون هاتف' ? '' : seller.phone;
+    document.getElementById('new-seller-location').value = seller.location === 'غير محدد' ? '' : seller.location;
+    
+    document.getElementById('add-seller-modal-title').innerText = 'تعديل بيانات المشترك ✏️';
+    document.getElementById('add-seller-submit-btn').innerText = 'تحديث بيانات المشترك 💾';
+    
+    document.getElementById('add-seller-modal').style.display = 'flex';
+}
+
+// حفظ المشترك الجديد أو تعديل مشترك موجود
 function saveNewSeller(e) {
     e.preventDefault();
     if (state.currentUser.role === 'viewer') return;
@@ -1316,27 +1377,47 @@ function saveNewSeller(e) {
     const name = document.getElementById('new-seller-name').value.trim();
     const phone = document.getElementById('new-seller-phone').value.trim();
     const location = document.getElementById('new-seller-location').value.trim();
+    const editId = document.getElementById('edit-seller-id').value;
     
     if (!name) return;
     
-    const newId = 'seller_' + Date.now();
-    const newSeller = {
-        id: newId,
-        name: name,
-        phone: phone || 'بدون هاتف',
-        location: location || 'غير محدد',
-        balance: 0,
-        history: []
-    };
-    state.sellers.push(newSeller);
-    
-    saveData();
-    
-    if (isFirebaseActive) {
-        db.collection('sellers').doc(newId).set(newSeller);
+    if (editId) {
+        // تعديل مشترك موجود
+        const index = state.sellers.findIndex(s => s.id === editId);
+        if (index !== -1) {
+            state.sellers[index].name = name;
+            state.sellers[index].phone = phone || 'بدون هاتف';
+            state.sellers[index].location = location || 'غير محدد';
+            
+            saveData();
+            
+            if (isFirebaseActive) {
+                db.collection('sellers').doc(editId).set(state.sellers[index]);
+            }
+        }
+    } else {
+        // إضافة مشترك جديد
+        const newId = 'seller_' + Date.now();
+        const newSeller = {
+            id: newId,
+            name: name,
+            phone: phone || 'بدون هاتف',
+            location: location || 'غير محدد',
+            balance: 0,
+            history: []
+        };
+        state.sellers.push(newSeller);
+        
+        saveData();
+        
+        if (isFirebaseActive) {
+            db.collection('sellers').doc(newId).set(newSeller);
+        }
     }
+    
     closeNewSellerModal();
     renderSellers();
+    renderDashboard();
 }
 
 // ==========================================================================

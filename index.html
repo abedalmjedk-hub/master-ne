@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Outfit:wght@300;400;600;800;900&display=swap" rel="stylesheet">
     
     <!-- Custom Style Sheet -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2.2">
     
     <!-- Chart.js CDN for interactive charts -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -572,11 +572,12 @@
         <div class="modal-backdrop" onclick="closeNewSellerModal()"></div>
         <div class="modal-container-small">
             <div class="modal-header">
-                <h3>إضافة مشترك منزلي / شهري جديد</h3>
+                <h3 id="add-seller-modal-title">إضافة مشترك منزلي / شهري جديد</h3>
                 <button class="close-modal-btn" onclick="closeNewSellerModal()">✖</button>
             </div>
             <div class="modal-body">
                 <form id="new-seller-form" onsubmit="saveNewSeller(event)">
+                    <input type="hidden" id="edit-seller-id" value="">
                     <div class="form-group">
                         <label for="new-seller-name">اسم المشترك بالكامل:</label>
                         <input type="text" id="new-seller-name" placeholder="مثال: فيلا أبو أحمد المنزلي" required>
@@ -589,7 +590,7 @@
                         <label for="new-seller-location">موقع السكن / نقطة التوجيه:</label>
                         <input type="text" id="new-seller-location" placeholder="مثال: الطابق الثاني - عمارة البلدية">
                     </div>
-                    <button type="submit" class="submit-form-btn">إضافة المشترك للشبكة 🚀</button>
+                    <button type="submit" id="add-seller-submit-btn" class="submit-form-btn">إضافة المشترك للشبكة 🚀</button>
                 </form>
             </div>
         </div>
@@ -826,7 +827,7 @@
     </div>
 
     <!-- السكربت التشغيلي للتطبيق -->
-    <script src="app.js"></script>
+    <script src="app.js?v=2.2"></script>
 
 </body>
 </html>

@@ -1,9 +1,9 @@
-const CACHE_NAME = 'masternet-accounting-v1';
+const CACHE_NAME = 'masternet-accounting-v2';
 const ASSETS = [
     './',
     './index.html',
-    './style.css',
-    './app.js',
+    './style.css?v=2.2',
+    './app.js?v=2.2',
     './manifest.json',
     './logo.png'
 ];
